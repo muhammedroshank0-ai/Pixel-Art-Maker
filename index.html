@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Pixel Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{
+ background:#202332;
+ color:white;
+ font-family:Arial;
+ text-align:center;
+}
+
+h1{
+ color:orange;
+}
+
+.main{
+ max-width:520px;
+ margin:auto;
+ background:#303449;
+ padding:12px;
+ border-radius:6px;
+}
+
+button,select{
+ background:#484e6b;
+ color:white;
+ padding:9px;
+ border:none;
+ margin:3px;
+ cursor:pointer;
+ border-radius:4px;
+}
+
+canvas{
+ width:100%;
+ max-width:480px;
+ background:white;
+ margin-top:10px;
+ touch-action:none;
+ cursor:crosshair;
+}
+
+#colors button{
+ width:25px;
+ height:25px;
+ border:1px solid grey;
+ padding:0;
+}
+
+#colors{
+ margin:10px;
+}
+
+#color{
+ vertical-align:middle;
+ height:33px;
+}
+
+#msg{
+ color:lightgreen;
+ font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Pixel Studio</h1>
+
+<div class="main">
+
+<button onclick="setTool('pen')" id="pen">Pen</button>
+<button onclick="setTool('eraser')" id="eraser">Eraser</button>
+<button onclick="setTool('fill')" id="fill">Fill</button>
+
+<input type="color" id="color" value="#ff0000">
+
+<div id="colors"></div>
+
+<select id="size" onchange="resizeBoard()">
+ <option value="8">8x8</option>
+ <option value="16" selected>16x16</option>
+ <option value="32">32x32</option>
+</select>
+
+<button onclick="undo()">Undo</button>
+<button onclick="clearAll()">Clear</button>
+<button onclick="gridChange()">Grid</button>
+
+<br>
+
+<canvas id="canvas" width="480" height="480"></canvas>
+
+<p id="msg"></p>
+
+<button onclick="save()">Save</button>
+<button onclick="load()">Load</button>
+<button onclick="download()" style="background:seagreen">Download PNG</button>
+
+</div>
+
+<script>
+
+let canvas = document.getElementById("canvas")
+let ctx = canvas.getContext("2d")
+let color = document.getElementById("color")
+let msg = document.getElementById("msg")
+
+let size = 16
+let tool = "pen"
+let grid = true
+let drawing = false
+let pixels = []
+let old = []
+
+let colors = ["#000000","#ffffff","#808080","#ff0000",
+"#ff8800","#ffff00","#008000","#00aaff",
+"#0000ff","#800080","#ff99cc","#964b00"]
+
+for(let i=0;i<colors.length;i++){
+ let btn = document.createElement("button")
+ btn.style.background = colors[i]
+
+ btn.onclick = function(){
+    color.value = colors[i]
+    if(tool=="eraser"){
+        setTool("pen")
+    }
+ }
+
+ document.getElementById("colors").appendChild(btn)
+}
+
+function setTool(t){
+ document.getElementById(tool).style.background = ""
+ tool = t
+ document.getElementById(tool).style.background = "darkorange"
+}
+
+function start(){
+ pixels = []
+
+ for(let i=0;i<size*size;i++){
+    pixels.push("#ffffff")
+ }
+
+ draw()
+}
+
+function draw(){
+ let box = 480/size
+
+ for(let i=0;i<pixels.length;i++){
+
+    let x = i%size
+    let y = Math.floor(i/size)
+
+    ctx.fillStyle = pixels[i]
+    ctx.fillRect(x*box,y*box,box,box)
+
+    if(grid){
+      ctx.strokeStyle = "#ccc"
+      ctx.lineWidth = 0.5
+      ctx.strokeRect(x*box,y*box,box,box)
+    }
+ }
+}
+
+function keep(){
+ old.push(pixels.slice())
+ if(old.length>30){
+    old.shift()
+ }
+}
+
+function undo(){
+ if(old.length){
+    pixels = old.pop()
+    draw()
+ }
+}
+
+function fillColor(x,y){
+
+ let first = pixels[y*size+x]
+ let c = color.value
+
+ if(first==c) return
+
+ let todo = [y*size+x]
+
+ while(todo.length>0){
+
+    let i = todo.pop()
+
+    if(pixels[i]==first){
+
+        pixels[i] = c
+
+        if(i%size!=0){
+            todo.push(i-1)
+        }
+
+        if(i%size!=size-1){
+            todo.push(i+1)
+        }
+
+        if(i>=size){
+            todo.push(i-size)
+        }
+
+        if(i<size*size-size){
+            todo.push(i+size)
+        }
+    }
+ }
+}
+
+function paint(e){
+
+ let pos = canvas.getBoundingClientRect()
+
+ let x = Math.floor((e.clientX-pos.left)*size/pos.width)
+ let y = Math.floor((e.clientY-pos.top)*size/pos.height)
+
+ if(x<0 || y<0 || x>=size || y>=size) return
+
+ let i = y*size+x
+
+ if(tool=="pen"){
+    pixels[i] = color.value
+ }
+ else if(tool=="eraser"){
+    pixels[i] = "#ffffff"
+ }
+ else{
+    fillColor(x,y)
+ }
+
+ draw()
+}
+
+canvas.onpointerdown = function(e){
+ keep()
+ drawing = true
+ msg.innerText = ""
+ paint(e)
+
+ if(tool=="fill"){
+    drawing = false
+ }
+}
+
+canvas.onpointermove = function(e){
+ if(drawing){
+    paint(e)
+ }
+}
+
+document.onpointerup = function(){
+ drawing = false
+}
+
+canvas.onpointerleave = function(){
+ drawing = false
+}
+
+canvas.onpointercancel = function(){
+ drawing = false
+}
+
+function clearAll(){
+ keep()
+ start()
+}
+
+function gridChange(){
+ grid = !grid
+ draw()
+}
+
+function resizeBoard(){
+ size = Number(document.getElementById("size").value)
+ old = []
+ start()
+}
+
+function save(){
+ let data = {size:size,pixels:pixels}
+
+ try{
+    localStorage.setItem("pixelStudio",JSON.stringify(data))
+    msg.innerText = "Saved"
+ }catch{
+    msg.innerText = "Save failed"
+ }
+}
+
+function load(){
+ try{
+    let data = localStorage.getItem("pixelStudio")
+
+    if(data){
+        let art = JSON.parse(data)
+        size = art.size
+        pixels = art.pixels
+
+        document.getElementById("size").value = size
+        old = []
+        draw()
+        msg.innerText = "Loaded"
+    }
+    else{
+        msg.innerText = "Nothing saved"
+    }
+ }catch{
+    msg.innerText = "Load failed"
+ }
+}
+
+function download(){
+
+ let temp = grid
+ grid = false
+ draw()
+
+ let link = document.createElement("a")
+ link.download = "drawing.png"
+ link.href = canvas.toDataURL()
+ link.click()
+
+ grid = temp
+ draw()
+}
+
+setTool("pen")
+start()
+
+</script>
+
+</body>
+</html>
