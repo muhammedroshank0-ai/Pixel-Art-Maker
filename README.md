@@ -1,6 +1,6 @@
 Pixel Art Maker
 
-i made this pixel art maker with html, css and js. i am roshan and my english is not that good, so i wrote this simply the way i talk. this is a small browser drawing thing where you can pick a color and draw boxes like old pixel art. it works on computer mouse and also on phone touch.
+i made this pixel art maker with html, css and js.this is a small browser drawing thing where you can pick a color and draw boxes like old pixel art. it works on computer mouse and also on phone touch.
 
 grid size:
 you can change between 8x8, 16x16 and 32x32. when you change the size it makes a fresh grid and clears old history.
