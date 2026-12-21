@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Pixel Art Maker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Pixel Art Maker</h1>
+
+  <div class="tools">
+    <input type="color" id="color" value="#ff0000">
+    <button id="pen" class="active">Pen</button>
+    <button id="eraser">Eraser</button>
+    <button id="fill">Fill</button>
+    <button id="undo">Undo</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <div class="tools">
+    <select id="size">
+      <option value="8">8 x 8</option>
+      <option value="16" selected>16 x 16</option>
+      <option value="32">32 x 32</option>
+    </select>
+    <button id="gridToggle">Grid On/Off</button>
+    <button id="save">Save</button>
+    <button id="load">Load</button>
+    <button id="download">Download PNG</button>
+  </div>
+
+  <div id="grid"></div>
+  <p id="message"></p>
+
+  <script src="script.js"></script>
+</body>
+</html>
